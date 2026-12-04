@@ -4,7 +4,7 @@ An unofficial agent skill that works with Blip through CLI for Blip. This projec
 
 I made this for free, for Blip to implement if they want to. Blip has not approved or endorsed it.
 
-The skill covers sending files and folders to devices on your own [Blip](https://blip.net/) account through [SahilUX/cli-for-blip](https://github.com/SahilUX/cli-for-blip). The skill is named `cli-for-blip`. It guides recipient selection, waits for delivery, and checks transfers after timeouts.
+The skill covers sending files and folders to devices on your own [Blip](https://blip.net/) account through [SahilUX/cli-for-blip](https://github.com/SahilUX/cli-for-blip). The skill is named `cli-for-blip`. It guides recipient selection, waits for delivery, and checks transfers after timeouts. It also covers the CLI's optional send to a contact, which is off by default and needs your password for every send; see [Send to a contact](#send-to-a-contact).
 
 This repository contains instructions only. You must install the CLI separately, with its native Blip engine, and sign in to a Blip account.
 
@@ -82,9 +82,21 @@ Ask your agent to use `cli-for-blip`, for example:
 
 > Use cli-for-blip to send `/absolute/path/report.pdf` to my device named "Target device".
 
-The agent checks the available devices and passes `--to` explicitly. It reports delivery only after `send` exits successfully or a later check shows the transfer `Completed`. If a wait times out, the agent checks the existing transfer before considering a resend. If Blip's engine is not running, the agent starts it from an environment without API tokens or cloud credentials. The agent tells you it started the engine and offers `blip stop` once its own transfers finish. The CLI supports devices on your own account, not sending to other people's accounts.
+The agent checks the available devices and passes `--to` explicitly. It reports delivery only after `send` exits successfully or a later check shows the transfer `Completed`. If a wait times out, the agent checks the existing transfer before considering a resend. If Blip's engine is not running, the agent starts it from an environment without API tokens or cloud credentials. The agent tells you it started the engine and offers `blip stop` once its own transfers finish. Sending to your own devices needs no password.
 
 See [SKILL.md](SKILL.md) for the workflow and the [CLI README](https://github.com/SahilUX/cli-for-blip#readme) for command documentation. The CLI uses undocumented app internals and can break after Blip updates.
+
+## Send to a contact
+
+The CLI can also send to people on your Blip contact list (`blip send ... --to-contact`). That is off until you turn it on yourself with `blip config allow-others` at a terminal, which sets a password. The skill tells the agent to:
+
+- never turn it on or choose the password;
+- say who and what it will send, then ask you for the password for each send, through `request_secret` with `delivery: "file"`, and pass the file with `--password-file` (one file pays for one send);
+- stop and ask you on exit code 5, and never try another route: no flag, environment variable, stdin, pipe, `/proc`, secrets folder, gate config, or engine socket.
+
+**Limit.** An agent can technically read the secret file it is handed, so this gate relies on the agent following these rules. It stops an agent that sticks to `blip`; it is not a lock against one that decides to break them. See the CLI README's [Send to contacts](https://github.com/SahilUX/cli-for-blip#send-to-contacts) for what it does and does not protect.
+
+**Unproven.** Sending to a contact has been tested only against a fake Blip, not a real send to another person, until the first real send is reported.
 
 ## Rights and attribution
 

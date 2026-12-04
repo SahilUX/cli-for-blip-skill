@@ -1,6 +1,6 @@
 ---
 name: cli-for-blip
-description: Send files and folders to devices on the user's own Blip account through the separately installed CLI for Blip (command `blip`) on Linux or the macOS preview. Use for Blip sends, device discovery, and transfer checks. Other recipients and installation of Blip itself are outside this skill's send workflow.
+description: Send files and folders to devices on the user's own Blip account, or, when the user allows it, to a contact through the separately installed CLI for Blip (command `blip`) on Linux or the macOS preview. Use for Blip sends, device discovery, and transfer checks. Sends to other people's devices are gated and need the person's password each time. Installation of Blip itself is outside this skill.
 ---
 
 # Use CLI for Blip
@@ -27,7 +27,7 @@ A running engine makes this machine an online Blip device. It keeps running afte
 
 ## Send the requested files
 
-1. Run `blip devices` and resolve the intended recipient among the user's own devices. Right after a login or a start, `blip devices` can stop with `can't tell which devices are yours (is this a supported Blip version?)` before Blip has synced the device list; this happened on macOS at commit cb7b2d0. Wait a few seconds and run it once more before treating it as a version problem. Newer CLI versions wait for the sync themselves and instead report `Blip has not loaded your devices from its server` if it doesn't come. Match the full name, ignoring case. The sender is excluded by `send`. If names are ambiguous, use the intended device ID from `blip devices`; clarify the recipient if the ID cannot be resolved from the request. This CLI does not send to other people's accounts.
+1. Run `blip devices` and resolve the intended recipient among the user's own devices. Right after a login or a start, `blip devices` can stop with `can't tell which devices are yours (is this a supported Blip version?)` before Blip has synced the device list; this happened on macOS at commit cb7b2d0. Wait a few seconds and run it once more before treating it as a version problem. Newer CLI versions wait for the sync themselves and instead report `Blip has not loaded your devices from its server` if it doesn't come. Match the full name, ignoring case. The sender is excluded by `send`. If names are ambiguous, use the intended device ID from `blip devices`; clarify the recipient if the ID cannot be resolved from the request. Sending to another person is a separate, gated route: see [Send to a contact](#send-to-a-contact).
 2. Resolve the requested paths on the sender. Verify that each exists and that a folder's contents fit the requested scope, including hidden files such as `.env` and `.git`. `send` takes a folder whole and cannot exclude files, so ask before sending when hidden or credential files fall outside what the user asked for. Files are read in place, so keep them available until completion.
 
    `send` refuses Blip's own data folders, anything in them, and any folder that contains them, such as `~` or `/`. It fails with `refusing to send <path>: it contains Blip's own data, including your session`. On macOS it also refuses the `/System/Volumes/Data` and `/.nofollow` spellings of those paths. The check compares paths only, so a copy or hard link of that data elsewhere passes the check and still carries the session. Narrow the send to the files the user wants.
@@ -41,6 +41,35 @@ A running engine makes this machine an online Blip device. It keeps running afte
    `--to` avoids the CLI's fallback to `BLIP_TO`, a remembered recipient, or the only other device. It also updates the remembered recipient.
 
 4. Wait for `send` to exit. Progress goes to stderr; keep it. The line `transfer <id> -> <device>`, printed before the wait starts, holds the transfer ID. Report delivery only when `send` exits 0, which means `Completed`, or when a later `blip transfers <id>` for the ID you captured shows `Completed`. Include the recipient and files in the result.
+
+## Send to a contact
+
+Sending to your own devices (`--to`) is unchanged and needs no password. Sending to other people (`blip send ... --to-contact <name|email>`, and `blip contacts` to list them) is **off by default** and gated by a password only the human knows. Never turn it on yourself. `blip config allow-others` is for the human at a terminal.
+
+For every send to a contact:
+
+1. Resolve the person from the request. `blip contacts` lists names, emails, and device IDs; run it only when needed, and do not repeat the list beyond what the task needs. `--to-contact` takes an exact name or email, ignoring case. For a name two contacts share, use the email. A contact with more than one device needs `--contact-device <id>`. Do not combine it with `--to`.
+2. Tell the human who and what first: the contact and the files. Do not ask for the password before they have seen that.
+3. Ask for the password each time with `request_secret` (`delivery: "file"`). Pass the returned file as `--password-file`. Each file pays for one send; a second send needs a new request.
+
+   ```sh
+   blip send /absolute/path/report.pdf --to-contact "casey@example.com" --password-file "$FILE"
+   ```
+
+4. Handle the result like any `send` above. Report the contact and files with it.
+
+Exit code 5 means ask the person. It covers the feature being off, locked after wrong passwords, no password, a wrong one, and a password file already used. Stop and tell the human which of those it was. Do not retry and do not work around it.
+
+Never try another route to the password or past the gate:
+
+- No `--password`, environment variable, stdin, pipe, `/dev/stdin`, or `/proc` path. The CLI refuses these anyway.
+- Do not read Blip's secrets folder, `contacts-gate.json`, or any earlier password file, including ones from `request_secret`.
+- Do not edit the CLI's config or the gate file, and do not talk to the engine's socket directly to send.
+- Do not write a password file yourself or keep a password the human gave you.
+
+**Honest limit.** The gate relies on you following these rules. T3's secret file sits in the human's data folder, readable by the same Unix user as your shell. An agent that chose to could read it back and reuse it, and could edit the gate file or use the engine socket without the password. `blip` catches an agent that sticks to its commands, not one that copies the password or works around it. Do not do either.
+
+**Unproven.** Sending to a contact is new and has been tested only against a fake Blip. How Blip treats a send to someone else, and whether their app shows it, is not confirmed until the first real send is reported. Do not say a contact received a file because `send` exited 0 until a real send has been reported; say the transfer completed on the sender's side and that this route is new.
 
 ## Handle incomplete transfers
 
