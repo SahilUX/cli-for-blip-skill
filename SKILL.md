@@ -48,7 +48,7 @@ Sending to your own devices (`--to`) is unchanged and needs no password. Sending
 
 For every send to a contact:
 
-1. Resolve the person from the request. `blip contacts` lists names, emails, and device IDs; run it only when needed, and do not repeat the list beyond what the task needs. `--to-contact` takes an exact name or email, ignoring case. For a name two contacts share, use the email. A contact with more than one device needs `--contact-device <id>`. Do not combine it with `--to`.
+1. Resolve the person from the request. `blip contacts` lists names, emails, and device IDs; run it only when needed, and do not repeat the list beyond what the task needs. `--to-contact` takes an exact name or email, ignoring case. For a name two contacts share, use the email. Do not choose a device: without `--contact-device`, the file goes to the person and Blip notifies all their devices, however many they have. Pass `--contact-device <id>` (an id from `blip contacts`) only when the human asks for one device. Do not combine `--to-contact` with `--to`.
 2. Tell the human who and what first: the contact and the files. Do not ask for the password before they have seen that.
 3. Ask for the password each time with `request_secret` (`delivery: "file"`). Pass the returned file as `--password-file`. Each file pays for one send; a second send needs a new request.
 
@@ -69,7 +69,7 @@ Never try another route to the password or past the gate:
 
 **Honest limit.** The gate relies on you following these rules. T3's secret file sits in the human's data folder, readable by the same Unix user as your shell. An agent that chose to could read it back and reuse it, and could edit the gate file or use the engine socket without the password. `blip` catches an agent that sticks to its commands, not one that copies the password or works around it. Do not do either.
 
-**Unproven.** Sending to a contact is new and has been tested only against a fake Blip. How Blip treats a send to someone else, and whether their app shows it, is not confirmed until the first real send is reported. Do not say a contact received a file because `send` exited 0 until a real send has been reported; say the transfer completed on the sender's side and that this route is new.
+**Lightly proven.** One real send to a contact with two devices, with no device chosen, completed (Created, Invited, Active, Completed, exit 0). Pinning one device with `--contact-device` has been tested only against a fake Blip. Exit 0 means the transfer completed on the sender's side; do not claim more than that about which device accepted it.
 
 ## Handle incomplete transfers
 
