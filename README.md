@@ -91,12 +91,13 @@ See [SKILL.md](SKILL.md) for the workflow and the [CLI README](https://github.co
 The CLI can also send to people on your Blip contact list (`blip send ... --to-contact`). That is off until you turn it on yourself with `blip config allow-others` at a terminal, which sets a password. The skill tells the agent to:
 
 - never turn it on or choose the password;
+- never pick a contact's device: the file goes to the person and Blip notifies all their devices, so `--contact-device <id>` is optional and used only when you ask for one device;
 - say who and what it will send, then ask you for the password for each send, through `request_secret` with `delivery: "file"`, and pass the file with `--password-file` (one file pays for one send);
 - stop and ask you on exit code 5, and never try another route: no flag, environment variable, stdin, pipe, `/proc`, secrets folder, gate config, or engine socket.
 
 **Limit.** An agent can technically read the secret file it is handed, so this gate relies on the agent following these rules. It stops an agent that sticks to `blip`; it is not a lock against one that decides to break them. See the CLI README's [Send to contacts](https://github.com/SahilUX/cli-for-blip#send-to-contacts) for what it does and does not protect.
 
-**Unproven.** Sending to a contact has been tested only against a fake Blip, not a real send to another person, until the first real send is reported.
+**Lightly proven.** One real send to a contact with two devices, with no device chosen, completed. Pinning one device with `--contact-device` has been tested only against a fake Blip.
 
 ## Rights and attribution
 
